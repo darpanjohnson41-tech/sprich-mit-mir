@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142846"><title>Sprich · German conversation practice</title>
+<link rel="manifest" href="/static/manifest.webmanifest"><link rel="apple-touch-icon" href="/app-icon/180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sprich"><script defer src="/static/mobile.js"></script>
+<link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script><script defer src="/static/account.js"></script></head>
+<body>
+<dialog id="mobileSidebar" aria-labelledby="sidebarTitle"><div class="sidebar-heading"><h2 id="sidebarTitle">Practice settings</h2><button id="closeSidebar" type="button" aria-label="Close practice settings">×</button></div><div id="sidebarContent"></div></dialog>
+<header class="topbar"><a class="brand" href="/" aria-label="Sprich home"><span class="brand-icon">s.</span><span>sprich<span class="brand-dot">.</span></span></a>
+<button id="mobileMenu" type="button" aria-label="Open practice settings" aria-controls="mobileSidebar" aria-haspopup="dialog">☰ <span>Options</span></button><span class="product-label">GERMAN CONVERSATION STUDIO</span>
+<button id="accountToggle" hidden>Sign in</button><button id="settingsToggle" aria-expanded="false" aria-controls="settings">Audio settings</button></header>
+<main>
+<details class="install-panel" id="installPanel"><summary>Install Sprich on your phone</summary><p>On iPhone, open this site in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if shown. On Android, use Install app from your browser menu.</p><button id="installApp" hidden>Install Sprich</button><p>Voice conversations need internet and an open app. Before switching from your browser, export any conversation you want to keep; your Home Screen app may have separate device storage.</p></details>
+<section id="accountPanel" class="account-panel" hidden aria-label="Your account">
+<div class="account-heading"><h2>Your German learning account</h2><button id="closeAccount" type="button" class="quiet">Close</button></div>
+<p>Sign in with an email code. Stay signed in and continue your saved conversations on another device.</p>
+<form id="accountForm"><label for="accountEmail">Email address</label><input id="accountEmail" type="email" autocomplete="email" required maxlength="254"><button id="sendCode" type="button">Send sign-in code</button>
+<div id="codeFields" hidden><label for="accountCode">Code from your email</label><input id="accountCode" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8"><label><input id="includeDeviceChats" type="checkbox" checked> Add this device’s saved chats to my account</label><button id="verifyCode" type="submit">Sign in and continue</button></div></form>
+<div id="signedInPanel" hidden><p id="signedInEmail"></p><button id="syncAccount" hidden>Retry account sync</button><button id="signOut">Sign out</button></div>
+<p id="accountStatus" role="status"></p></section>
+<section class="page-heading"><div><p class="eyebrow">YOUR DAILY PRACTICE</p><h1>Your German conversation studio.</h1><p>Natural conversation. Clear feedback. Steady progress.</p></div>
+<div class="level-control"><label for="level">Conversation level</label><select id="level"><option value="A2.2">A2.2 · Everyday German</option><option value="B1">B1 · Independent speaker</option><option value="B2">B2 · Confident conversations</option></select><small id="levelHint">Short sentences, familiar topics and clear explanations.</small></div></section>
+<section id="settings" hidden aria-label="Audio settings">
+<label>Speech input<select id="inputMode"><option value="mixed" selected>German + English — vocabulary support</option><option value="auto">Automatic · live with audio fallback</option><option value="server">Audio transcription · updates in intervals</option></select></label>
+<label>German voice<select id="voice"></select></label>
+<label>Playback speed<input id="rate" type="range" min="0.65" max="1.15" step="0.05" value="0.9"></label>
+<label class="check-label"><input id="autoSpeak" type="checkbox" checked> Read replies aloud</label><button id="testVoice">Test voice</button>
+<p>Allow microphone access when asked. German + English mode preserves the words you use and updates the transcript in short intervals. German-only live dictation is optional. Keep the app open during voice practice.</p></section>
+<div class="saved-bar"><label for="savedChats">Your conversations</label><select id="savedChats"><option value="">Continue a saved conversation…</option></select><span id="saveState" role="status">Saved on this device</span><button id="deleteChat" class="quiet" disabled>Delete saved chat</button></div>
+<details id="importPanel" class="import-panel"><summary>Import or export a conversation</summary><p>Export a copy of this chat, or paste a previously exported conversation to restore it.</p><button id="exportChat">Export this chat</button><label for="importText">Conversation data</label><textarea id="importText" rows="3" maxlength="1000000" placeholder="Paste exported conversation data here"></textarea><button id="importChat">Import conversation</button></details>
+<div class="workspace">
+<section class="conversation panel" aria-label="Conversation workspace">
+<div class="panel-heading"><div><span class="section-number">01</span><h2>Conversation</h2></div><button id="reset" class="quiet">New conversation</button></div>
+<div class="conversation-tools"><span><i class="availability"></i> German practice partner</span><div><button id="replay" class="quiet">Listen</button><button id="stop" class="quiet">Stop audio</button></div></div>
+<section id="chat" lang="de" aria-label="Conversation" aria-live="polite"><article class="model"><small>SPRICH</small><p>Hallo! Wie war dein Tag heute?</p></article></section>
+<div class="conversation-suggestions" aria-label="Conversation ideas"><button id="suggestDay">Talk about my day</button><button id="suggestRoleplay">Practice a situation</button><button id="suggestImprove">Help me improve</button></div><p id="voiceNotice" role="status" hidden></p>
+<div class="voice-session"><button id="conversationToggle" type="button" aria-label="Start voice conversation" aria-pressed="false" data-state="idle"><span aria-hidden="true" class="voice-wave"><i></i><i></i><i></i><i></i><i></i></span></button><div><strong id="conversationState" role="status">Start a conversation</strong><p id="conversationHint">Tap once to begin. Speak naturally, then pause for a reply.</p><span class="session-caption">YOU SPEAK <span aria-hidden="true">→</span> SPRICH REPLIES <span aria-hidden="true">→</span> YOUR TURN AGAIN</span></div></div>
+<div class="composer">
+<form id="form"><label for="message">Message or live transcript <span>German + English welcome</span></label>
+<textarea id="message" maxlength="4000" rows="3" lang="de" placeholder="Write here, or use the microphone…" required></textarea>
+<div class="compose-actions"><div><button id="record" type="button" class="mic-button">Dictate a message</button><button id="cancelRecord" type="button" class="quiet" hidden>Cancel</button></div><button id="send" type="submit" class="primary">Send message <span aria-hidden="true">↗</span></button></div></form>
+<p id="status" role="status">Ready when you are. Click any German word for its meaning.</p>
+<div id="audioRetry" hidden><span>Recording kept in this tab.</span> <button id="retryAudio" class="quiet">Retry transcription</button></div>
+</div></section>
+<aside class="feedback panel" aria-label="Sentence feedback">
+<div class="panel-heading"><div><span class="section-number">02</span><h2>Sentence notes</h2></div><span id="feedbackBadge" class="badge">Ready</span></div>
+<div id="feedbackEmpty" class="feedback-empty"><div class="note-icon">Aa</div><h3>Make every sentence count.</h3><p>Send a message to see your original sentence, a correction when needed, and a short explanation in English.</p><div class="example-note"><span>FOR EXAMPLE</span><p class="example-before">Ich bin gestern ins Kino gehen.</p><p class="example-after">Ich bin gestern ins Kino gegangen.</p><small>Use the past participle “gegangen” with “bin”.</small></div></div>
+<div id="feedbackContent" hidden aria-live="polite"><p class="note-label">YOUR SENTENCE</p><p id="originalSentence" class="original-sentence" lang="de"></p><p class="note-label">SUGGESTED VERSION</p><div class="corrected-box"><p id="correctedSentence" lang="de"></p><button id="listenCorrection" class="quiet">Listen to this sentence</button></div><p class="note-label">WHY</p><p id="feedbackExplanation"></p><div id="changes"></div></div>
+<div class="feedback-footer">Feedback appears after you send. Click “Sentence notes” on an earlier message to review it.</div>
+</aside></div>
+<footer><span>Practice at your pace.</span><p>AI feedback can make mistakes. Messages and audio transcription use Google; live dictation may use your browser’s speech service. Guest conversations and sentence notes are saved in this browser on this device (up to 20 chats, 200 messages each). When signed in, chats also sync to your private account. Audio is not saved. Clearing browser data removes saved chats.</p></footer>
+</main>
+<aside id="wordCard" hidden aria-label="Word meaning"><div class="word-card-heading"><strong id="selectedWord" lang="de"></strong><button id="closeWord" aria-label="Close word meaning">×</button></div><small class="note-label">IN THIS SENTENCE · AI EXPLANATION</small><p id="wordMeaning" role="status"></p><p id="wordForms" lang="de"></p><details><summary>German dictionary meanings</summary><div id="dictionaryMeaning"></div><a id="dictionarySource" target="_blank" rel="noopener noreferrer" hidden>Wiktionary · CC BY-SA · view entry and contributors</a></details><button id="pronounceWord">Listen in German</button></aside>
+</body></html>
