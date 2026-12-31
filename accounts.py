@@ -7,6 +7,7 @@ from flask import Blueprint, request, jsonify, g
 accounts = Blueprint('accounts', __name__)
 _auth_lock = threading.Lock()
 _auth_calls = []
+_verify_calls = []
 COOKIE_ACCESS = 'sprich_access'
 COOKIE_REFRESH = 'sprich_refresh'
 
@@ -116,6 +117,11 @@ def verify():
     email,token=data.get('email',''),data.get('code','')
     if not isinstance(email,str) or len(email)>254 or not isinstance(token,str) or not re.fullmatch(r'\d{6,8}',token):
         return jsonify(error='Enter the email and code from your sign-in email.'),400
+    with _auth_lock:
+        now=time.monotonic()
+        _verify_calls[:]=[t for t in _verify_calls if now-t<60]
+        if len(_verify_calls)>=20:return jsonify(error='Too many verification attempts. Please wait a minute.'),429
+        _verify_calls.append(now)
     session=provider('/auth/v1/verify','POST',{'email':email.lower().strip(),'token':token,'type':'email'})
     access=apply_session(session)
     user=provider('/auth/v1/user',token=access)

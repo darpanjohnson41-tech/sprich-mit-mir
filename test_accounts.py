@@ -2,13 +2,13 @@ import io,json,os,unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 from app import app
-from accounts import _auth_calls
+from accounts import _auth_calls, _verify_calls
 UID='11111111-1111-1111-1111-111111111111'
 class AccountTests(unittest.TestCase):
     def setUp(self):
         self.env=patch.dict(os.environ,{'SUPABASE_URL':'https://example.supabase.co','SUPABASE_ANON_KEY':'public-test-key'})
         self.env.start();self.addCleanup(self.env.stop)
-        self.client=app.test_client();_auth_calls.clear()
+        self.client=app.test_client();_auth_calls.clear();_verify_calls.clear()
         self.headers={'X-Sprich-Request':'1'}
     def post(self,path,data):
         return self.client.post('/api/account'+path,json=data,headers=self.headers)
@@ -61,4 +61,12 @@ class AccountTests(unittest.TestCase):
         with patch.dict(os.environ,{'SUPABASE_URL':''}):
             self.assertEqual(self.client.get('/api/account').json,{'enabled':False,'user':None})
             self.assertEqual(self.post('/code',{'email':'a@example.com'}).status_code,503)
+    @patch('accounts.provider')
+    def test_verification_rate_limit(self,provider):
+        import time
+        _verify_calls.extend([time.monotonic()]*20)
+        response=self.post('/verify',{'email':'a@example.com','code':'123456'})
+        self.assertEqual(response.status_code,429)
+        provider.assert_not_called()
+
 if __name__=='__main__':unittest.main()

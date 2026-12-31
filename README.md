@@ -50,6 +50,7 @@ Open http://localhost:8080. Grant microphone permission to use voice. HTTPS is r
 | GEMINI_TTS_MODEL | Optional cloud speech model override |
 | SUPABASE_URL | Optional Supabase project HTTPS URL |
 | SUPABASE_ANON_KEY | Optional Supabase public anon/publishable key |
+| SPRICH_ACCESS_PASSWORD | Required for remote hosting or Docker; use a random password of at least 24 characters, stored only on the server |
 | HOST | Defaults to 127.0.0.1 |
 | PORT | Defaults to 8080 |
 
@@ -57,13 +58,21 @@ Google's model availability, quotas and billing depend on the account and may ch
 
 ## Self-hosting
 
-A Dockerfile is included. Build with `docker build -t sprich .` and supply the key to the container from your environment using `docker run --rm -p 127.0.0.1:8080:8080 -e GEMINI_API_KEY sprich`. The app uses a Python backend; GitHub Pages alone cannot run it.
+A Dockerfile is included. Build with `docker build -t sprich .`. For local Docker testing, generate and save a random access password in your password manager (at least 24 characters), then enter it locally without echoing and pass it from your environment along with your Gemini key:
 
-**Do not expose a production instance publicly without protecting its AI endpoints.** The current guest mode shares a server-side Gemini key and has process-wide in-memory request limits. Optional account sync does not require users to authenticate for AI calls. Add authentication or access control, per-user/edge limits and a provider-side usage or spending limit before opening a hosted instance to untrusted users. Never publish your own credentials.
+```bash
+read -rsp 'Instance password: ' SPRICH_ACCESS_PASSWORD
+export SPRICH_ACCESS_PASSWORD
+docker run --rm -p 127.0.0.1:8080:8080 -e GEMINI_API_KEY -e SPRICH_ACCESS_PASSWORD sprich
+```
+
+Open the app and enter the username `sprich` and your privately stored access password when prompted. Keep the password in a password manager. On remote hosts, set both environment variables using the hosting platform's secret settings, configure `HOST=0.0.0.0`, use an HTTPS-only endpoint and set the health check path to `/health`. Never transmit Basic authentication credentials over unencrypted HTTP outside your own local computer. Do not expose a loopback-mode instance through a proxy or tunnel. GitHub Pages alone cannot run the Python backend.
+
+**The hosted instance is now private by default.** Without a sufficiently long access password, a nonlocal deployment rejects requests before they reach the AI or account endpoints. A shared password is suitable for the owner and trusted testers, not mass public distribution. Existing in-memory limits are process-wide; add edge rate limits, per-user authentication and provider-side usage or spending controls before broader hosting. Optional Supabase account sync is separate from the shared instance password. Configure the password before upgrading an existing deployment.
 
 ## Privacy and limitations
 
-Typed conversation and recorded audio are sent through the server to Google for processing when using AI features. Text and feedback may be stored locally in the browser or, if configured, in Supabase; audio is not stored in local conversation history. Consult your AI and storage providers' privacy and retention terms. Avoid sharing sensitive information.
+Typed conversation and recorded audio are sent through the server to Google for processing when using AI features. Text and feedback may be stored locally in the browser or, if configured, in Supabase; audio is not stored in local conversation history. Consult your AI and storage providers' privacy and retention terms. Browser localStorage is not encrypted by the app; do not save sensitive conversations, especially on shared computers. Clear browser storage when finished, or remove saved conversations individually. Avoid sharing sensitive information.
 
 AI feedback and transcription can be incorrect; this is a practice tool, not a certified CEFR assessment. Voice behavior varies by browser, language packs and microphone permissions. Real-device microphone testing and live provider integration are still needed.
 

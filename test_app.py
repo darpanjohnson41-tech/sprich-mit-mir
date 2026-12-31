@@ -166,5 +166,51 @@ class MobileTests(unittest.TestCase):
         payload=json.loads(upstream.call_args.args[0].data)
         self.assertIn('English spelling',payload['systemInstruction']['parts'][0]['text'])
 
+class InstanceSecurityTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {'HOST':'0.0.0.0', 'SPRICH_ACCESS_PASSWORD':'', 'GEMINI_API_KEY':'fake-key'})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.client = app.test_client()
+
+    @patch('app.urlopen')
+    def test_remote_instance_fails_closed(self, upstream):
+        for path in ('/api/chat', '/api/speech', '/api/glossary', '/api/transcribe', '/api/dictionary'):
+            self.assertEqual(self.client.post(path, json={}).status_code, 503)
+        self.assertEqual(self.client.get('/').status_code, 503)
+        self.assertEqual(self.client.get('/health').status_code, 200)
+        upstream.assert_not_called()
+
+    @patch('app.urlopen')
+    def test_password_required_for_remote_endpoints(self, upstream):
+        password = 'example-test-password-only-123'
+        os.environ['SPRICH_ACCESS_PASSWORD'] = password
+        def header(value):
+            return {'Authorization':'Basic '+base64.b64encode(('sprich:'+value).encode()).decode()}
+        for path in ('/api/chat','/api/speech','/api/glossary','/api/transcribe','/api/dictionary'):
+            response = self.client.post(path, json={})
+            self.assertEqual(response.status_code, 401)
+            self.assertIn('Basic', response.headers['WWW-Authenticate'])
+        self.assertEqual(self.client.get('/', headers=header('wrong')).status_code, 401)
+        self.assertEqual(self.client.get('/', headers=header(password)).status_code, 200)
+        self.assertEqual(self.client.post('/api/chat', json={}, headers=header(password)).status_code, 400)
+        upstream.assert_not_called()
+
+    def test_short_password_rejected(self):
+        os.environ['SPRICH_ACCESS_PASSWORD'] = 'too-short'
+        self.assertEqual(self.client.get('/').status_code, 503)
+
+    def test_loopback_only_and_no_trusted_forwarded_header(self):
+        os.environ['HOST'] = '127.0.0.1'
+        self.assertEqual(self.client.get('/').status_code, 200)
+        self.assertEqual(self.client.get('/', base_url='https://public.example').status_code, 503)
+        self.assertEqual(self.client.get('/', environ_overrides={'REMOTE_ADDR':'198.51.100.10'},
+            headers={'X-Forwarded-For':'127.0.0.1'}).status_code, 503)
+
+    def test_cross_site_post_denied(self):
+        os.environ['HOST'] = '127.0.0.1'
+        self.assertEqual(self.client.post('/api/chat', json={'text':'hello'},
+            headers={'Sec-Fetch-Site':'cross-site'}).status_code, 403)
+
 if __name__=='__main__':unittest.main()
 

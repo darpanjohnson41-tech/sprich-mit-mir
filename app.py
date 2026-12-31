@@ -1,4 +1,4 @@
-import base64, io, json, os, re, threading, time, wave, html
+import base64, io, json, os, re, threading, time, wave, html, hmac, ipaddress
 from urllib.parse import quote
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -15,6 +15,42 @@ last_calls = []
 transcription_calls = []
 glossary_calls = []
 glossary_cache = {}
+
+def is_loopback(value):
+    if value == 'localhost':
+        return True
+    try:
+        return ipaddress.ip_address(value).is_loopback
+    except (ValueError, TypeError):
+        return False
+
+@app.before_request
+def protect_instance():
+    """Private-by-default hosted access. Do not trust client-supplied forwarding headers."""
+    if request.endpoint == 'health':
+        return None
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.headers.get('Sec-Fetch-Site') == 'cross-site':
+        return jsonify(error='Cross-site requests are not allowed.'), 403
+    password = os.environ.get('SPRICH_ACCESS_PASSWORD', '')
+    # An unconfigured local session is allowed only with a loopback bind,
+    # actual loopback peer and loopback Host. Docker/remote hosting requires a password.
+    if not password:
+        host = request.host
+        local_host = bool(re.fullmatch(r'(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?', host, re.I))
+        if is_loopback(os.environ.get('HOST', '127.0.0.1')) and is_loopback(request.remote_addr) and local_host:
+            return None
+        return jsonify(error='Instance access is not configured. Ask the administrator.'), 503
+    if len(password) < 24:
+        return jsonify(error='Instance access is not configured. Ask the administrator.'), 503
+    auth = request.authorization
+    if (auth is not None and auth.type == 'basic' and isinstance(auth.username, str)
+            and isinstance(auth.password, str)):
+        valid_user = hmac.compare_digest(auth.username.encode('utf-8'), b'sprich')
+        valid_password = hmac.compare_digest(auth.password.encode('utf-8'), password.encode('utf-8'))
+        if valid_user and valid_password:
+            return None
+    return (jsonify(error='Instance sign-in required.'), 401,
+            {'WWW-Authenticate': 'Basic realm="Sprich private instance", charset="UTF-8"'})
 
 @app.after_request
 def headers(response):
@@ -218,7 +254,7 @@ def dictionary():
     try:
         for candidate in dict.fromkeys([word, word.lower(), word[:1].upper()+word[1:]]):
             req = Request('https://en.wiktionary.org/api/rest_v1/page/definition/'+quote(candidate, safe=''),
-                headers={'User-Agent':'Sprich/1.0 (https://german-speaking-partner.onrender.com)'})
+                headers={'User-Agent':'Sprich/1.0 (https://github.com/darpanjohnson41-tech/sprich-mit-mir)'})
             try:
                 with urlopen(req, timeout=4) as response: entries = json.load(response).get('de', [])
             except HTTPError as error:
